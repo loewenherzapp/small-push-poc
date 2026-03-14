@@ -1,0 +1,9 @@
+{
+  "name": "small-push-poc",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SMALL Push Notification Proof of Concept",
+  "dependencies": {
+    "web-push": "^3.6.0"
+  }
+}

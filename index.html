@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SMALL Reminder — Push Test</title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#e2b714">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SMALL">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: #1a1a2e;
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1.5rem;
+    }
+
+    h1 {
+      color: #e2b714;
+      font-size: 1.8rem;
+      margin-bottom: 0.3rem;
+      letter-spacing: 0.15em;
+    }
+
+    .subtitle {
+      color: #888;
+      font-size: 0.9rem;
+      margin-bottom: 2rem;
+    }
+
+    .status-card {
+      background: #16213e;
+      border-radius: 16px;
+      padding: 1.5rem;
+      width: 100%;
+      max-width: 400px;
+      margin-bottom: 1rem;
+    }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.6rem 0;
+      border-bottom: 1px solid #1a1a2e;
+    }
+
+    .status-row:last-child { border-bottom: none; }
+
+    .status-label { font-size: 0.85rem; color: #aaa; }
+
+    .status-value {
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.2rem 0.6rem;
+      border-radius: 8px;
+    }
+
+    .status-ok { background: #1b4332; color: #52b788; }
+    .status-fail { background: #3d0000; color: #ff6b6b; }
+    .status-wait { background: #2d2d00; color: #e2b714; }
+
+    .btn {
+      width: 100%;
+      max-width: 400px;
+      padding: 1rem;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 0.8rem;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-primary {
+      background: #e2b714;
+      color: #1a1a2e;
+    }
+
+    .btn-secondary {
+      background: #16213e;
+      color: #e2b714;
+      border: 1px solid #e2b71444;
+    }
+
+    .log-area {
+      width: 100%;
+      max-width: 400px;
+      margin-top: 1rem;
+    }
+
+    .log-title {
+      font-size: 0.8rem;
+      color: #666;
+      margin-bottom: 0.5rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    #log {
+      background: #0d1117;
+      border-radius: 12px;
+      padding: 1rem;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.75rem;
+      color: #7ee787;
+      min-height: 120px;
+      max-height: 250px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .subscription-box {
+      width: 100%;
+      max-width: 400px;
+      margin-top: 1rem;
+      display: none;
+    }
+
+    .subscription-box textarea {
+      width: 100%;
+      background: #0d1117;
+      color: #79c0ff;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 0.8rem;
+      font-family: monospace;
+      font-size: 0.7rem;
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    .quatschi {
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+      margin-top: 2rem;
+      font-style: italic;
+      color: #666;
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+
+    .install-hint {
+      background: #2d1f00;
+      border: 1px solid #e2b71444;
+      border-radius: 12px;
+      padding: 1rem;
+      width: 100%;
+      max-width: 400px;
+      margin-bottom: 1.5rem;
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: #ccc;
+      display: none;
+    }
+
+    .install-hint strong { color: #e2b714; }
+  </style>
+</head>
+<body>
+
+  <h1>SMALL</h1>
+  <p class="subtitle">Push Notification · Proof of Concept</p>
+
+  <div class="install-hint" id="installHint">
+    <strong>📱 Wichtig für iOS:</strong> Damit Push funktioniert, musst du diese Seite 
+    <strong>zum Homescreen hinzufügen</strong>. Tippe auf das Teilen-Symbol (□↑) → 
+    „Zum Home-Bildschirm" → dann öffne die App von dort.
+  </div>
+
+  <div class="status-card">
+    <div class="status-row">
+      <span class="status-label">HTTPS</span>
+      <span class="status-value" id="statusHttps">…</span>
+    </div>
+    <div class="status-row">
+      <span class="status-label">Service Worker</span>
+      <span class="status-value" id="statusSw">…</span>
+    </div>
+    <div class="status-row">
+      <span class="status-label">Push-Berechtigung</span>
+      <span class="status-value" id="statusPerm">…</span>
+    </div>
+    <div class="status-row">
+      <span class="status-label">Subscription aktiv</span>
+      <span class="status-value" id="statusSub">…</span>
+    </div>
+    <div class="status-row">
+      <span class="status-label">Standalone-Modus</span>
+      <span class="status-value" id="statusStandalone">…</span>
+    </div>
+  </div>
+
+  <button class="btn btn-primary" id="btnSubscribe" disabled>
+    🔔 Push-Benachrichtigungen aktivieren
+  </button>
+
+  <button class="btn btn-secondary" id="btnTestLocal" disabled>
+    📲 Lokale Test-Notification senden
+  </button>
+
+  <button class="btn btn-secondary" id="btnCopy" style="display:none;">
+    📋 Subscription kopieren
+  </button>
+
+  <div class="subscription-box" id="subBox">
+    <textarea id="subData" readonly></textarea>
+  </div>
+
+  <div class="log-area">
+    <div class="log-title">Log</div>
+    <div id="log"></div>
+  </div>
+
+  <p class="quatschi" id="quatschi"></p>
+
+<script>
+  // --- VAPID Public Key ---
+  const VAPID_PUBLIC_KEY = 'BLbCJlCzciSLxVcA7IA8kJ2atpiwvRPh5KTr_NHlnbO4wiFuxTpgI2vcZbwDBtau_AW4TIymI-pT4ACfVBOr-70';
+
+  // --- Helpers ---
+  const $ = id => document.getElementById(id);
+  const logEl = $('log');
+
+  function log(msg) {
+    const time = new Date().toLocaleTimeString('de-DE');
+    logEl.textContent += `[${time}] ${msg}\n`;
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function setStatus(id, ok, text) {
+    const el = $(id);
+    el.textContent = text || (ok ? '✓' : '✗');
+    el.className = 'status-value ' + (ok === null ? 'status-wait' : ok ? 'status-ok' : 'status-fail');
+  }
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - base64String.length % 4) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const raw = atob(base64);
+    return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+  }
+
+  // --- Quatschi ---
+  const quatschiSays = [
+    '„Push-Notifications? Das wird eh nichts." — Netter Versuch, Quatschi.',
+    '„Wenn das nicht beim ersten Mal klappt, war die ganze App-Idee Müll." — Quatschi, der Projektmanager.',
+    '„Andere Leute brauchen keine App, um auf sich zu achten." — Stimmt. Andere Leute haben auch keinen Quatschi.',
+    '„Das ist doch nur ein Test." — Ja. Und jeder Test ist ein SMALL-Punkt.',
+  ];
+  $('quatschi').textContent = quatschiSays[Math.floor(Math.random() * quatschiSays.length)];
+
+  // --- Init ---
+  async function init() {
+    // HTTPS Check
+    const isSecure = location.protocol === 'https:' || location.hostname === 'localhost';
+    setStatus('statusHttps', isSecure, isSecure ? '✓ Sicher' : '✗ Kein HTTPS');
+    if (!isSecure) log('⚠️ HTTPS benötigt. Auf localhost oder HTTPS-Host deployen.');
+
+    // Standalone Check (PWA installiert?)
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches 
+                        || window.navigator.standalone === true;
+    setStatus('statusStandalone', isStandalone, isStandalone ? '✓ Installiert' : '✗ Browser');
+    
+    // iOS Detection + Install Hint
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    if (isIOS && !isStandalone) {
+      $('installHint').style.display = 'block';
+      log('📱 iOS erkannt. Bitte zum Homescreen hinzufügen für Push.');
+    }
+
+    // Service Worker
+    if (!('serviceWorker' in navigator)) {
+      setStatus('statusSw', false, '✗ Nicht unterstützt');
+      log('❌ Service Worker nicht unterstützt.');
+      return;
+    }
+
+    try {
+      const reg = await navigator.serviceWorker.register('/sw.js');
+      await navigator.serviceWorker.ready;
+      setStatus('statusSw', true, '✓ Aktiv');
+      log('✅ Service Worker registriert.');
+
+      // Push-Berechtigung prüfen
+      if ('Notification' in window) {
+        const perm = Notification.permission;
+        setStatus('statusPerm', perm === 'granted', perm === 'granted' ? '✓ Erlaubt' : perm === 'denied' ? '✗ Blockiert' : '⏳ Nicht gefragt');
+        log(`📋 Push-Berechtigung: ${perm}`);
+      } else {
+        setStatus('statusPerm', false, '✗ Nicht verfügbar');
+        log('❌ Notification API nicht verfügbar.');
+      }
+
+      // Bestehende Subscription prüfen
+      const existing = await reg.pushManager.getSubscription();
+      if (existing) {
+        setStatus('statusSub', true, '✓ Aktiv');
+        showSubscription(existing);
+        log('✅ Bestehende Subscription gefunden.');
+        $('btnTestLocal').disabled = false;
+      } else {
+        setStatus('statusSub', null, '⏳ Nicht aktiv');
+      }
+
+      $('btnSubscribe').disabled = false;
+
+    } catch (err) {
+      setStatus('statusSw', false, '✗ Fehler');
+      log(`❌ SW-Fehler: ${err.message}`);
+    }
+  }
+
+  // --- Subscribe ---
+  $('btnSubscribe').addEventListener('click', async () => {
+    try {
+      log('🔔 Frage Push-Berechtigung an...');
+      const permission = await Notification.requestPermission();
+      setStatus('statusPerm', permission === 'granted', permission === 'granted' ? '✓ Erlaubt' : '✗ ' + permission);
+      log(`📋 Berechtigung: ${permission}`);
+
+      if (permission !== 'granted') {
+        log('⚠️ Push nicht erlaubt. Auf iOS: Seite muss als App installiert sein.');
+        return;
+      }
+
+      const reg = await navigator.serviceWorker.ready;
+      log('⏳ Erstelle Push-Subscription...');
+
+      const subscription = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+      });
+
+      setStatus('statusSub', true, '✓ Aktiv');
+      showSubscription(subscription);
+      $('btnTestLocal').disabled = false;
+      log('✅ Push-Subscription erstellt! 🎉');
+      log('📋 Kopiere die Subscription und füge sie in send-push.js ein.');
+
+    } catch (err) {
+      setStatus('statusSub', false, '✗ Fehler');
+      log(`❌ Subscribe-Fehler: ${err.message}`);
+      
+      if (err.message.includes('permission')) {
+        log('💡 Tipp: Auf iOS muss die App vom Homescreen geöffnet werden.');
+      }
+    }
+  });
+
+  // --- Lokaler Test ---
+  $('btnTestLocal').addEventListener('click', async () => {
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      await reg.showNotification('SMALL-Reminder', {
+        body: 'Kurz innehalten. Wie geht es dir gerade? 🦁',
+        vibrate: [100, 50, 100],
+      });
+      log('✅ Lokale Notification gesendet!');
+    } catch (err) {
+      log(`❌ Notification-Fehler: ${err.message}`);
+    }
+  });
+
+  // --- Subscription anzeigen ---
+  function showSubscription(sub) {
+    const data = JSON.stringify(sub.toJSON(), null, 2);
+    $('subData').value = data;
+    $('subBox').style.display = 'block';
+    $('btnCopy').style.display = 'block';
+  }
+
+  $('btnCopy').addEventListener('click', () => {
+    navigator.clipboard.writeText($('subData').value)
+      .then(() => log('📋 Subscription in Zwischenablage kopiert!'))
+      .catch(() => {
+        $('subData').select();
+        log('📋 Bitte manuell kopieren (Ctrl/Cmd+C).');
+      });
+  });
+
+  // --- Go ---
+  init();
+</script>
+
+</body>
+</html>
